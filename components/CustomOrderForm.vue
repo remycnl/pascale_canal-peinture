@@ -1,5 +1,6 @@
 <script setup>
 import { ref, nextTick, computed, watch } from "vue";
+import PriceFormats from "@/components/PriceFormats.vue";
 
 const emit = defineEmits(["form-submitted"]);
 
@@ -18,6 +19,7 @@ const formData = ref({
 	name: "",
 	email: "",
 	phone: "",
+	format: "",
 	description: "",
 	rgpdConsent: false,
 });
@@ -76,7 +78,7 @@ watch(
 	() => formData.value.description,
 	() => {
 		nextTick(resizeTextarea);
-	}
+	},
 );
 
 const buttonState = computed(() => {
@@ -90,7 +92,7 @@ watch(
 	() => {
 		formTouched.value = true;
 	},
-	{ deep: true }
+	{ deep: true },
 );
 
 watch(
@@ -98,14 +100,14 @@ watch(
 	() => {
 		formTouched.value = true;
 	},
-	{ deep: true }
+	{ deep: true },
 );
 
 const resizeImage = (
 	file,
 	maxWidth = 1200,
 	maxHeight = 1200,
-	quality = 0.7
+	quality = 0.7,
 ) => {
 	return new Promise((resolve) => {
 		// Créer un élément Image pour charger le fichier
@@ -170,7 +172,7 @@ const handleFileUpload = async (event) => {
 
 const removePhoto = (id) => {
 	uploadedPhotos.value = uploadedPhotos.value.filter(
-		(photo) => photo.id !== id
+		(photo) => photo.id !== id,
 	);
 };
 
@@ -180,6 +182,7 @@ const resetForm = () => {
 		name: "",
 		email: "",
 		phone: "",
+		format: "",
 		description: "",
 		rgpdConsent: false,
 	};
@@ -209,7 +212,10 @@ const submitForm = async () => {
 			name: formData.value.name,
 			email: formData.value.email,
 			phone: formData.value.phone,
-			description: formData.value.description,
+			// Le format choisi est ajouté en tête de la description
+			description: formData.value.format
+				? `Format souhaité : ${formData.value.format}\n\n${formData.value.description}`
+				: formData.value.description,
 			photos: uploadedPhotos.value.map((photo) => ({
 				preview: photo.preview,
 			})),
@@ -245,7 +251,7 @@ const submitForm = async () => {
 
 		if (!result.success) {
 			throw new Error(
-				result.error || "Une erreur s'est produite lors de l'envoi"
+				result.error || "Une erreur s'est produite lors de l'envoi",
 			);
 		}
 
@@ -298,6 +304,11 @@ const submitForm = async () => {
 
 			<div
 				class="grid grid-cols-1 md:grid-cols-12 gap-x-6 gap-y-16 md:gap-y-32">
+				<!-- Formats et tarifs -->
+				<PriceFormats
+					v-model="formData.format"
+					class="md:col-span-8 md:col-start-2" />
+
 				<!-- Description du projet -->
 				<section
 					class="md:col-span-7 md:col-start-4 bg-white/5 backdrop-blur-sm p-6 md:p-10 lg:p-16 rounded-xl border border-white/10 lg:mx-6">
@@ -611,8 +622,8 @@ const submitForm = async () => {
 								buttonState === 'submitting'
 									? 'bg-white/70 animate-pulse cursor-not-allowed'
 									: buttonState === 'ready'
-									? 'bg-white hover:bg-white/90'
-									: 'bg-white/80 hover:bg-white/90',
+										? 'bg-white hover:bg-white/90'
+										: 'bg-white/80 hover:bg-white/90',
 							]">
 							<span v-if="isSubmitting">Envoi en cours...</span>
 							<span v-else>Envoyer ma demande</span>
