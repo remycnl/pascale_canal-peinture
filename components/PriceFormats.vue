@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from "vue";
+import { reactive, ref, watch } from "vue";
 
 const model = defineModel({ type: String, default: "" });
 
@@ -12,17 +12,25 @@ const formats = [
 
 const CUSTOM = "Autre format";
 const selected = ref("");
-const customSize = ref("");
+const size = reactive({ width: "", height: "" });
+
+// Chiffres uniquement
+const onSizeInput = (event, side) => {
+	event.target.value = event.target.value.replace(/\D/g, "");
+	size[side] = event.target.value;
+};
 
 // Un second clic désélectionne
 const toggle = (value) => {
 	selected.value = selected.value === value ? "" : value;
 };
 
-watch([selected, customSize], () => {
-	const size = customSize.value.trim();
+watch([selected, size], () => {
+	const { width, height } = size;
 	model.value =
-		selected.value === CUSTOM && size ? `${CUSTOM} (${size})` : selected.value;
+		selected.value === CUSTOM && (width || height)
+			? `${CUSTOM} (${width || "?"} × ${height || "?"} cm)`
+			: selected.value;
 });
 </script>
 
@@ -90,20 +98,33 @@ watch([selected, customSize], () => {
 				</button>
 
 				<Transition name="reveal">
-					<div v-if="selected === CUSTOM" class="mt-5">
-						<label
-							for="custom-size"
-							class="block text-base md:text-lg text-white/60">
+					<div
+						v-if="selected === CUSTOM"
+						role="group"
+						aria-labelledby="custom-size-label"
+						class="mt-5 text-center">
+						<p id="custom-size-label" class="text-base md:text-lg text-white/60">
 							Dimensions souhaitées (facultatif)
-						</label>
-						<input
-							id="custom-size"
-							v-model="customSize"
-							type="text"
-							maxlength="40"
-							placeholder="Ex. : 60 × 80 cm"
-							@keydown.enter.prevent
-							class="w-full bg-transparent border-b border-white/30 px-4 py-3 md:py-4 text-lg md:text-2xl text-white focus:outline-none focus:border-white" />
+						</p>
+						<div
+							class="flex items-center justify-center gap-3 md:gap-5 text-lg md:text-2xl">
+							<template
+								v-for="(label, side) in { width: 'Largeur', height: 'Hauteur' }"
+								:key="side">
+								<span v-if="side === 'height'" aria-hidden="true">×</span>
+								<input
+									:value="size[side]"
+									@input="onSizeInput($event, side)"
+									@keydown.enter.prevent
+									type="text"
+									inputmode="numeric"
+									maxlength="3"
+									:placeholder="label"
+									:aria-label="`${label} en cm`"
+									class="w-full min-w-0 max-w-32 bg-transparent border-b border-white/30 py-3 md:py-4 text-center text-white focus:outline-none focus:border-white" />
+							</template>
+							<span>cm</span>
+						</div>
 					</div>
 				</Transition>
 			</div>
